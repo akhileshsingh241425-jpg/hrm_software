@@ -1,0 +1,9 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://192.168.1.33:8000
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 133-064-968
+127.0.0.1 - - [17/Jun/2026 18:01:53] "GET /api/payroll/salary/41d6290f-f7f3-4e17-8896-a592a6345e0e/pdf HTTP/1.1" 200 -
