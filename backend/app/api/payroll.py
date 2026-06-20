@@ -782,22 +782,25 @@ def salary_pdf(sid):
     net = float(s.net_salary or (total_earn - total_ded))
     month_name = MONTHS[s.month] if 1 <= (s.month or 0) <= 12 else str(s.month)
 
-    INDIGO = colors.HexColor('#4f46e5')
-    DARK = colors.HexColor('#1f2937')
-    GREY = colors.HexColor('#6b7280')
-    LIGHT = colors.HexColor('#f3f4f6')
+    BLACK = colors.black
+    DARK = colors.HexColor('#333333')
+    MID = colors.HexColor('#666666')
+    LIGHT = colors.HexColor('#f5f5f5')
+    BORDER = colors.HexColor('#cccccc')
 
     buf = BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=14 * mm, bottomMargin=14 * mm,
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=12 * mm, bottomMargin=12 * mm,
                             leftMargin=14 * mm, rightMargin=14 * mm,
                             title=f'Payslip {month_name} {s.year}')
     styles = getSampleStyleSheet()
-    h_company = ParagraphStyle('co', parent=styles['Title'], fontSize=16, textColor=INDIGO, spaceAfter=1)
-    h_sub = ParagraphStyle('sub', parent=styles['Normal'], fontSize=8, textColor=GREY, leading=11)
-    h_title = ParagraphStyle('pt', parent=styles['Normal'], fontSize=11, textColor=DARK, alignment=2, spaceBefore=0)
-    h_label = ParagraphStyle('lbl', parent=styles['Normal'], fontSize=8, textColor=colors.HexColor('#4b5563'), leading=10)
-    h_value = ParagraphStyle('val', parent=styles['Normal'], fontSize=9.5, textColor=DARK, leading=12)
-    h_footer = ParagraphStyle('foot', parent=styles['Normal'], fontSize=7.5, textColor=GREY, alignment=1, leading=10)
+    h_company = ParagraphStyle('co', parent=styles['Title'], fontSize=15, textColor=BLACK, spaceAfter=1)
+    h_sub = ParagraphStyle('sub', parent=styles['Normal'], fontSize=8, textColor=MID, leading=11)
+    h_title = ParagraphStyle('pt', parent=styles['Normal'], fontSize=12, textColor=BLACK, alignment=2, spaceBefore=0)
+    h_label = ParagraphStyle('lbl', parent=styles['Normal'], fontSize=7.5, textColor=MID, leading=9)
+    h_value = ParagraphStyle('val', parent=styles['Normal'], fontSize=9, textColor=BLACK, leading=12)
+    h_footer = ParagraphStyle('foot', parent=styles['Normal'], fontSize=7, textColor=MID, alignment=1, leading=9)
+    h_white = ParagraphStyle('wh', parent=styles['Normal'], fontSize=9, textColor=colors.white, leading=11)
+    h_white_r = ParagraphStyle('whr', parent=h_white, alignment=2)
 
     elems = []
 
@@ -811,7 +814,7 @@ def salary_pdf(sid):
         company_addr = ', '.join(parts)
     header = Table([[
         Paragraph(f"<b>{company.name if company else 'Company'}</b>", h_company),
-        Paragraph(f"<b>PAYSLIP</b><br/><font size=8 color='#6b7280'>{month_name} {s.year}</font>", h_title),
+        Paragraph(f"<b>PAYSLIP</b><br/><font size=7 color='#666666'>{month_name} {s.year}</font>", h_title),
     ]], colWidths=[100 * mm, 78 * mm])
     header.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
@@ -822,7 +825,7 @@ def salary_pdf(sid):
     if company_addr:
         elems.append(Paragraph(company_addr, h_sub))
     elems.append(Spacer(1, 3))
-    elems.append(HRFlowable(width='100%', thickness=1.5, color=INDIGO))
+    elems.append(HRFlowable(width='100%', thickness=1.5, color=BLACK))
     elems.append(Spacer(1, 6))
 
     # Employee info grid
@@ -836,62 +839,86 @@ def salary_pdf(sid):
         cell('Date of Joining', (emp.date_of_joining.isoformat() if emp and emp.date_of_joining else '-')) + cell('Work Location', (emp.work_location if emp else '') or '-'),
         cell('Working Days', str(s.working_days or '-')) + cell('Paid Days', str(s.days_present or '-')),
     ]
-    # Add absent/leave info if available
     if s.days_absent or s.days_leave:
         info_data.append(
             cell('Days Absent', str(s.days_absent or '0')) + cell('Days Leave', str(s.days_leave or '0'))
         )
     info = Table(info_data, colWidths=[32 * mm, 57 * mm, 32 * mm, 57 * mm])
     info.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), LIGHT),
-        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#e5e7eb')),
-        ('INNERGRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#e5e7eb')),
-        ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-        ('LEFTPADDING', (0, 0), (-1, -1), 7), ('RIGHTPADDING', (0, 0), (-1, -1), 7),
+        ('BOX', (0, 0), (-1, -1), 0.5, BORDER),
+        ('INNERGRID', (0, 0), (-1, -1), 0.3, BORDER),
+        ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+        ('LEFTPADDING', (0, 0), (-1, -1), 6), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+        ('BACKGROUND', (0, 0), (0, 1), LIGHT),
+        ('BACKGROUND', (2, 0), (2, 1), LIGHT),
+        ('BACKGROUND', (0, 2), (0, 3), LIGHT),
+        ('BACKGROUND', (2, 2), (2, 3), LIGHT),
+        ('BACKGROUND', (0, 4), (0, 5), LIGHT),
+        ('BACKGROUND', (2, 4), (2, 5), LIGHT),
     ]))
     elems.append(info)
     elems.append(Spacer(1, 8))
 
     # Earnings + Deductions tables side by side
-    head_style = ParagraphStyle('th', parent=styles['Normal'], fontSize=9, textColor=colors.white, leading=11)
-    rowL = ParagraphStyle('rl', parent=styles['Normal'], fontSize=8.5, textColor=DARK, leading=11)
-    rowR = ParagraphStyle('rr', parent=styles['Normal'], fontSize=8.5, textColor=DARK, alignment=2, leading=11)
-
-    def money_table(title, rows, total_label, total_amt, head_bg):
-        data = [[Paragraph(f"<b>{title}</b>", head_style), Paragraph("<b>Amount</b>", ParagraphStyle('thr', parent=head_style, alignment=2))]]
+    def money_table(title, rows, total_label, total_amt):
+        data = []
         for name, amt in rows:
-            data.append([Paragraph(name, rowL), Paragraph(_inr(amt), rowR)])
-        data.append([Paragraph(f"<b>{total_label}</b>", rowL), Paragraph(f"<b>{_inr(total_amt)}</b>", rowR)])
+            data.append([Paragraph(name, ParagraphStyle('rl', parent=styles['Normal'], fontSize=8.5, textColor=BLACK, leading=11)),
+                         Paragraph(_inr(amt), ParagraphStyle('rr', parent=styles['Normal'], fontSize=8.5, textColor=BLACK, alignment=2, leading=11))])
+        data.append([Paragraph(f"<b>{total_label}</b>", ParagraphStyle('rl', parent=styles['Normal'], fontSize=8.5, textColor=BLACK, leading=11)),
+                     Paragraph(f"<b>{_inr(total_amt)}</b>", ParagraphStyle('rr', parent=styles['Normal'], fontSize=8.5, textColor=BLACK, alignment=2, leading=11))])
         t = Table(data, colWidths=[52 * mm, 34 * mm])
         t.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), head_bg),
-            ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('BOX', (0, 0), (-1, -1), 0.5, BORDER),
+            ('LINEBELOW', (0, 0), (-1, 0), 0.5, BORDER),
+            ('LINEBELOW', (0, 1), (-1, -2), 0.3, BORDER),
+            ('LINEABOVE', (0, -1), (-1, -1), 0.5, BORDER),
+            ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
             ('LEFTPADDING', (0, 0), (-1, -1), 6), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
-            ('LINEBELOW', (0, 1), (-1, -2), 0.3, colors.HexColor('#e5e7eb')),
-            ('BACKGROUND', (0, -1), (-1, -1), LIGHT),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#e5e7eb')),
             ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
         ]))
         return t
 
-    et = money_table('EARNINGS', earnings, 'Gross Earnings', total_earn, colors.HexColor('#059669'))
-    dt = money_table('DEDUCTIONS', deductions, 'Total Deductions', total_ded, colors.HexColor('#dc2626'))
+    earn_table = money_table('EARNINGS', earnings, 'Gross Earnings', total_earn)
+    ded_table = money_table('DEDUCTIONS', deductions, 'Total Deductions', total_ded)
+
+    # Headers for earn/ded
+    def table_with_header(title, inner_table):
+        header_data = [[Paragraph(f"<b>{title}</b>", ParagraphStyle('th', parent=styles['Normal'], fontSize=9, textColor=BLACK, leading=11))]]
+        header_tbl = Table(header_data, colWidths=[86 * mm])
+        header_tbl.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), LIGHT),
+            ('BOX', (0, 0), (-1, -1), 0.5, BORDER),
+            ('LINEBELOW', (0, 0), (-1, -1), 0.5, BORDER),
+            ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('LEFTPADDING', (0, 0), (-1, -1), 6),
+        ]))
+        wrapper = Table([[header_tbl], [inner_table]], colWidths=[86 * mm])
+        wrapper.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('TOPPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ]))
+        return wrapper
+
+    et = table_with_header('EARNINGS', earn_table)
+    dt = table_with_header('DEDUCTIONS', ded_table)
     side = Table([[et, dt]], colWidths=[89 * mm, 89 * mm])
     side.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'),
                               ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (0, 0), 5)]))
     elems.append(side)
     elems.append(Spacer(1, 8))
 
-    # Net pay banner
+    # Net pay box
     net_words = _inr_words(net)
     net_tbl_data = [
-        [Paragraph("<b>NET PAYABLE</b>", ParagraphStyle('npl', parent=styles['Normal'], fontSize=11, textColor=colors.white, leading=14)),
+        [Paragraph("<b>NET PAYABLE</b>", ParagraphStyle('npl', parent=styles['Normal'], fontSize=10, textColor=colors.white, leading=14)),
          Paragraph(f"<b>{_inr(net)}</b>", ParagraphStyle('npr', parent=styles['Normal'], fontSize=13, textColor=colors.white, alignment=2, leading=16))],
     ]
     net_tbl = Table(net_tbl_data, colWidths=[120 * mm, 58 * mm])
     net_tbl.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), INDIGO),
-        ('TOPPADDING', (0, 0), (-1, -1), 9), ('BOTTOMPADDING', (0, 0), (-1, -1), 9),
+        ('BACKGROUND', (0, 0), (-1, -1), DARK),
+        ('TOPPADDING', (0, 0), (-1, -1), 8), ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
         ('LEFTPADDING', (0, 0), (-1, -1), 10), ('RIGHTPADDING', (0, 0), (-1, -1), 10),
     ]))
     elems.append(net_tbl)
@@ -916,8 +943,8 @@ def salary_pdf(sid):
         ['', ''],
     ], colWidths=[89 * mm, 89 * mm])
     sig.setStyle(TableStyle([
-        ('LINEABOVE', (0, 0), (0, 0), 0.5, colors.HexColor('#9ca3af')),
-        ('LINEABOVE', (1, 0), (1, 0), 0.5, colors.HexColor('#9ca3af')),
+        ('LINEABOVE', (0, 0), (0, 0), 0.5, BORDER),
+        ('LINEABOVE', (1, 0), (1, 0), 0.5, BORDER),
         ('TOPPADDING', (0, 0), (-1, -1), 2),
         ('BOTTOMPADDING', (0, 1), (-1, 1), 0),
         ('LEFTPADDING', (0, 0), (-1, -1), 2),
@@ -926,7 +953,7 @@ def salary_pdf(sid):
     elems.append(sig)
 
     elems.append(Spacer(1, 8))
-    elems.append(HRFlowable(width='100%', thickness=0.5, color=colors.HexColor('#e5e7eb')))
+    elems.append(HRFlowable(width='100%', thickness=0.5, color=BORDER))
     elems.append(Spacer(1, 3))
     elems.append(Paragraph(
         "This is a computer-generated payslip and does not require a signature.",
